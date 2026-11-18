@@ -81,8 +81,9 @@ snapshot, the user may keep editing the caller's checkout during the run. Every 
 after Setup runs the base command's cleanup first.
 
 **Model selection carries across cycles.** The base command's Model selection
-applies, with one rule added: a decision made in cycle *i* holds for cycle *i+1*
-onward. Ask about Fable at most once per run; a "no" stops the run before cycle 1.
+applies, with one rule added: a switch made in cycle *i* holds for cycle *i+1*
+onward — once a pass has fallen back from `fable` to `opus`, later cycles dispatch on
+`opus` directly and do not retry Fable. Never ask about the model mid-run.
 With `--no-codex` every cycle, and once Codex has failed on quota every remaining cycle, runs step A with both Claude
 subagents in parallel and skips step B — Codex is not retried. Each per-cycle file
 header records which reviewer models ran.

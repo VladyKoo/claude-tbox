@@ -46,21 +46,24 @@ name the real reviewers, never the intended ones. The Codex model is the
 | Claude subagent | `fable` | `--claude-model fable\|opus\|sonnet` |
 | Codex | the default from `~/.codex/config.toml` (no `--model` passed) | `--codex-model <id>` |
 
-**Fable unavailable → ask, do not switch.** Dispatch the Claude subagent (4b)
-**before** launching Codex (4a), and check the dispatch result first. If the
-`Agent` call itself fails (model unavailable, usage limit) before the subagent does
-any work, stop and tell the user in two lines: what failed, and that the pass can
-run on `opus` instead. Wait for an explicit yes, then re-dispatch the same prompt
-with `model: "opus"` and continue with 4a. On "no", stop the run — nothing has been
-launched yet. A subagent that ran and returned findings — even thin ones — is a
-result, not a failure.
+**Fable unavailable → switch to `opus` automatically; never ask.** Runs are often
+unattended, so a model failure must never wait on the user. Dispatch the Claude
+subagent (4b) **before** launching Codex (4a), and check the dispatch result first.
+If a subagent fails without producing review output because its model is
+unavailable — the `Agent` call errors, or it returns a usage limit, rate limit, or
+overloaded error — re-dispatch the same prompt once with `model: "opus"` (`sonnet`
+if `opus` is the model that failed or already runs the other Claude pass), tell the
+user in one line, and continue. If that re-dispatch also fails, do not ask: continue
+with the reviewers that remain and label the run single-reviewer everywhere; if
+none remain, run cleanup and stop with both errors. A subagent that ran and
+returned findings — even thin ones — is a result, not a failure.
 
 **`--no-codex` → two Claude passes from the start.** The user chose not to spend
 Codex quota. Skip 4a entirely — do not resolve the Codex plugin path, do not check
 that it is installed. In step 4 dispatch two 4b subagents in parallel with the same
 prompt: the first on the model above, the second on a **different** one — `opus`
 when the first is `fable` or `sonnet`, `sonnet` when it is `opus`. Fable-unavailable
-handling applies to the first dispatch as above. `--wait` has no effect. From here
+handling applies to either dispatch as above. `--wait` has no effect. From here
 on the run is the Claude-only fallback everywhere it is mentioned (step 5, digest,
 draft, posting), with the reason `skipped (--no-codex)` in place of the quota
 reason.

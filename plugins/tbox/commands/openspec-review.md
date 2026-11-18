@@ -42,13 +42,17 @@ Record which models actually ran; the digest, the report, and the table headers
 name the real reviewers. The Codex model is the `--codex-model` value, else `model`
 from `~/.codex/config.toml` — the companion's output does not print it.
 
-**Fable unavailable → ask, do not switch.** Dispatch the Claude subagent (4b)
-**before** launching Codex (4a), and check the dispatch result first. If the
-`Agent` call itself fails (model unavailable, usage limit) before the subagent does
-any work, stop and tell the user in two lines: what failed, and that the pass can
-run on `opus` instead. Wait for an explicit yes, then re-dispatch with
-`model: "opus"` and continue with 4a. On "no", stop the run. A subagent that ran
-and returned findings is a result, not a failure.
+**Fable unavailable → switch to `opus` automatically; never ask.** Runs are often
+unattended, so a model failure must never wait on the user. Dispatch the Claude
+subagent (4b) **before** launching Codex (4a), and check the dispatch result first.
+If a subagent fails without producing review output because its model is
+unavailable — the `Agent` call errors, or it returns a usage limit, rate limit, or
+overloaded error — re-dispatch the same prompt once with `model: "opus"` (`sonnet`
+if `opus` is the model that failed or already runs the other Claude pass), tell the
+user in one line, and continue. If that re-dispatch also fails, do not ask: continue
+with the reviewers that remain and label the run single-reviewer everywhere; if
+none remain, stop with both errors. A subagent that ran and returned findings is a
+result, not a failure.
 
 **Codex quota exhausted → second Claude pass.** Codex's usage limit is per account,
 not per model. When the companion fails before any review output with a usage or
