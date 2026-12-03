@@ -1,7 +1,7 @@
 ---
 description: Cross-review a GitHub PR — or, with no PR number, the current branch including uncommitted work — with Codex plus an independent Claude pass, inside a temporary worktree it removes afterwards; auto-posts the PR comment when a verified blocker/major finding survives (suppress with --no-post); --no-codex runs two Claude passes on different models instead
 argument-hint: '[<pr-number-or-url>] [--wait] [--no-post] [--no-codex] [--codex-model <id>] [--claude-model fable|opus|sonnet] [extra focus text]'
-allowed-tools: Read, Write, Glob, Grep, Agent, Bash(git:*), Bash(gh:*), Bash(node:*), Bash(ls:*), Bash(sort:*), Bash(tail:*), Bash(mktemp:*), Bash(tar:*)
+allowed-tools: Read, Write, Glob, Grep, Agent, Bash(git:*), Bash(gh:*), Bash(node:*), Bash(ls:*), Bash(sort:*), Bash(tail:*), Bash(mktemp:*), Bash(tar:*), Bash(date:*), Bash(mkdir:*), Bash(ln:*)
 ---
 
 Cross-review a GitHub PR — or the current branch, committed and uncommitted work
@@ -142,6 +142,11 @@ default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, minus the
 this checkout last fetched. In branch mode, if `git rev-list --count
 origin/<base>..HEAD` is 0 and the status is empty, there is nothing to review — stop
 and say so.
+
+**Report folder, now:** read `${CLAUDE_PLUGIN_ROOT}/skills/tbox-report/report-paths.md`,
+resolve `<root>` and the subject, and `mkdir -p "<root>/<subject>/cross-review"` —
+so a permission question comes before the review is paid for. A refusal switches
+the root as that file's "When the write is refused" says; the run goes on.
 
 ## Step 2 — build the snapshot
 
@@ -381,10 +386,12 @@ If both reviewers came back clean, say so in two sentences and skip the table.
 
 ## Step 7 — write the review draft
 
-Write the draft to `<scratchpad>/cross-review-pr-<pr>.md` (PR mode) or
-`<scratchpad>/cross-review-branch-<branch>-<short-head>.md` (branch mode; `/` in the
-branch name becomes `-`) so it
-survives and can be posted, or re-read after fixes, without regenerating it.
+Read `${CLAUDE_PLUGIN_ROOT}/skills/tbox-report/report-paths.md` and follow it
+exactly: command `cross-review`, subject `pr-<pr>` (PR mode, or branch mode with an
+open PR) or `branch-<branch>`, short SHA `<head>`. Write the draft to
+`<dir>/<run-id>.md`, then point the `latest.md` links at it as the rule says. It
+survives the session and reboots, so it can be posted, re-read after fixes, or
+picked up by another session without regenerating it.
 
 **Do not print the draft.** It is long by design — full finding sections, failure
 cases, and the claims-verified list — and echoing it into the session is exactly the
@@ -522,8 +529,8 @@ two lines, the last thing in your reply, immediately after the step 6 digest:
 
 > Draft saved to `<path>`
 
-In both cases `<path>` is the **full absolute path**. Never abbreviate it with
-`...`, never shorten the scratchpad prefix, never substitute `~`. The digest is
+In both cases `<path>` is the **full absolute path** of `<dir>/<run-id>.md`. Never
+abbreviate it with `...`, never shorten the repo prefix, never substitute `~`. The digest is
 terse everywhere else, but this path is the one thing the user copies into a shell
 or an editor — a truncated path is unusable.
 
@@ -535,7 +542,11 @@ auto-posting on a bare "yes" — wait for an explicit instruction to post.
 ## When the user later says to post a held draft
 
 This runs only on an explicit instruction in a later message — never as a retry of
-the step 8 decision.
+the step 8 decision. The draft is the file the user names, else the one this
+session saved, else `<subject>/cross-review/latest.md` per
+`${CLAUDE_PLUGIN_ROOT}/skills/tbox-report/report-paths.md` — `<subject>` is the PR
+the user names, else the current branch's PR (`gh pr view --json number`); with
+no PR there is nothing to post to, so say so.
 
 1. Read the `<!-- cross-review: ... -->` header from the draft file. A branch-mode
    draft is postable only when it records `uncommitted=no` and a `pr` number; take

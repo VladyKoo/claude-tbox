@@ -2,11 +2,12 @@
 description: Audit a code review — verify every finding against the real code and decide, per finding, whether to fix it, skip it, push back, or ask. Investigation only; writes no code.
 argument-hint: '[pr-number | file-path | @file] [--all]'
 disable-model-invocation: true
-allowed-tools: Read, Write, Glob, Grep, Agent, Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh api graphql:*), Bash(gh api user:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git status:*), Bash(ls:*), Bash(rg:*)
+allowed-tools: Read, Write, Glob, Grep, Agent, Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh api graphql:*), Bash(gh api user:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git status:*), Bash(ls:*), Bash(rg:*), Bash(date:*), Bash(mkdir:*), Bash(ln:*)
 ---
 
 You are auditing a code review, not performing one. Investigation only: the
-one file you may write is the report under REPORT.
+only file you may write is the report under REPORT; then point its `latest.md`
+links with `ln -sfn` as the path rule says.
 
 Raw arguments: `$ARGUMENTS`
 
@@ -161,10 +162,10 @@ disagree because / could you point to). Draft only — do not post.
 
 ## REPORT
 
-Write everything above to `<scratchpad>/audit-review-<target>-<sha>.md`, where
-`<target>` is `pr-<number>` or the review file's basename, and `<sha>` is the
-short HEAD. If the path exists, append `-2`, `-3`, …; never replace it. Start
-it with:
+Read `${CLAUDE_PLUGIN_ROOT}/skills/tbox-report/report-paths.md` and follow it
+exactly: command `audit-review`, its subject for PR or file mode, short SHA the
+HEAD from ANCHOR. Write everything above to `<dir>/<run-id>.md`, then point
+the `latest.md` links at it as the rule says. Start it with:
 
 ```markdown
 <!-- audit-review: target=<pr-or-file> head=<full-40-char-sha> -->
@@ -187,7 +188,7 @@ Do not print the report. Print only this digest:
 No per-finding prose, no evidence excerpts, no fenced copy of the report.
 
 Close with exactly this line, last in your reply, `<path>` as the full
-absolute path — never `...`, never `~`:
+absolute path of `<dir>/<run-id>.md` — never `...`, never `~`:
 
 > Report saved to `<path>`
 

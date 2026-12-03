@@ -1,7 +1,7 @@
 ---
 description: Cross-review an OpenSpec change with Codex plus an independent Claude pass — validates it, verifies every claim it makes about the code, and reports. Review only; writes nothing to the change.
 argument-hint: '[change-id] [--wait] [--codex-model <id>] [--claude-model fable|opus|sonnet] [extra focus text]'
-allowed-tools: Read, Write, Glob, Grep, Agent, Bash(openspec:*), Bash(git:*), Bash(node:*), Bash(ls:*), Bash(sort:*), Bash(tail:*), Bash(rm .openspec-review-context.md)
+allowed-tools: Read, Write, Glob, Grep, Agent, Bash(openspec:*), Bash(git:*), Bash(node:*), Bash(ls:*), Bash(sort:*), Bash(tail:*), Bash(date:*), Bash(mkdir:*), Bash(ln:*), Bash(rm .openspec-review-context.md)
 ---
 
 Cross-review an OpenSpec change with Codex and with an independent Claude pass.
@@ -116,6 +116,11 @@ the other gate commands.
 Stopping at this point leaves nothing behind; the step-2 bundle does not exist
 yet. Carry the printed path forward as a **literal string** — shell variables do
 not survive between Bash calls.
+
+**Report folder.** Read `${CLAUDE_PLUGIN_ROOT}/skills/tbox-report/report-paths.md`,
+resolve `<root>`, and `mkdir -p "<root>/change-<id>/openspec-review"` now — so a
+permission question comes before the review is paid for. A refusal switches the
+root as that file's "When the write is refused" says; the review goes on.
 
 **Tree state.** Both reviewers read the working tree, not a commit, so record
 what that tree is. The `git status` line deliberately excludes the change directory:
@@ -335,8 +340,11 @@ If both reviewers came back clean, say so in two sentences and skip the table.
 
 ## Step 7 — write the report
 
-Write to `<scratchpad>/openspec-review-<id>.md`. Do **not** print it — it is long
-by design, and echoing it is exactly the bulk the digest exists to avoid.
+Read `${CLAUDE_PLUGIN_ROOT}/skills/tbox-report/report-paths.md` and follow it
+exactly: command `openspec-review`, subject `change-<id>`, short SHA from step 1's
+`git rev-parse --short HEAD`. Write to `<dir>/<run-id>.md`, then point
+the `latest.md` links at it as the rule says. Do **not** print it — it is long by design,
+and echoing it is exactly the bulk the digest exists to avoid.
 
 Never write it into `openspec/changes/<id>/`. The change directory is the
 deliverable and gets archived; a review artifact inside it becomes a file someone
@@ -426,8 +434,8 @@ After writing it, close with exactly this one line, last in your reply:
 
 > Report saved to `<path>`
 
-`<path>` is the **full absolute path**. Never abbreviate it with `...`, never
-shorten the scratchpad prefix, never substitute `~`. The digest is terse
+`<path>` is the **full absolute path** of `<dir>/<run-id>.md`. Never abbreviate
+it with `...`, never shorten the repo prefix, never substitute `~`. The digest is terse
 everywhere else; this path is the one thing the user copies into a shell.
 
 Then stop. Do not offer to fix the change, do not summarize what you would change,

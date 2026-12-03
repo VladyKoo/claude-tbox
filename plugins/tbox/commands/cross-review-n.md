@@ -1,7 +1,7 @@
 ---
 description: Run cross-review N times with rotating focus lenses over a PR — or, with no PR number, the current branch including uncommitted work — inside one temporary worktree, then combine all cycles into one vote-counted verdict; auto-posts when a blocker/major finding has ≥2 votes or is verified (suppress with --no-post); --no-codex runs two Claude passes per cycle instead
 argument-hint: '[<pr-number-or-url>] [cycles=3] [--no-post] [--no-codex] [--codex-model <id>] [--claude-model fable|opus|sonnet] [extra focus text]'
-allowed-tools: Read, Write, Glob, Grep, Agent, Bash(git:*), Bash(gh:*), Bash(node:*), Bash(ls:*), Bash(sort:*), Bash(tail:*), Bash(mktemp:*), Bash(tar:*)
+allowed-tools: Read, Write, Glob, Grep, Agent, Bash(git:*), Bash(gh:*), Bash(node:*), Bash(ls:*), Bash(sort:*), Bash(tail:*), Bash(mktemp:*), Bash(tar:*), Bash(date:*), Bash(mkdir:*), Bash(ln:*)
 ---
 
 Run the `/tbox:cross-review` procedure multiple times over the same PR — or, with no
@@ -28,8 +28,9 @@ through to every cycle; `--no-post` applies to the Post-or-hold step at the end.
 meaningless here (cycles are always sequential with Codex in the foreground) —
 ignore it if present.
 
-Below, `<slug>` in file names means `pr-<pr>` in PR mode and
-`branch-<branch>-<short-head>` in branch mode, matching the base command.
+Reports follow `${CLAUDE_PLUGIN_ROOT}/skills/tbox-report/report-paths.md` with
+command `cross-review-n` and the base command's subject (`pr-<pr>` or
+`branch-<branch>`). Read it now; `<dir>` and `<run-id>` below are its terms.
 
 ## Inherited constraints — restated because they matter more here
 
@@ -73,7 +74,11 @@ one, and write `<snap>/.cross-review-context.md` (with the user's extra focus te
 its section 5, as usual). Unless `--no-codex` was passed, also resolve the Codex plugin path once (base step 4a's
 `ls -d ... | sort -V | tail -1`) and reuse the literal path in every cycle. Record
 `<snap>`, `<head>`, `<base>`, and — PR mode — `<pr>`; branch mode — `<branch>`,
-`<commit>`, and whether uncommitted work was folded in.
+`<commit>`, and whether uncommitted work was folded in. Then fix `<dir>` and
+`<run-id>` (short SHA `<head>`) and `mkdir -p "<dir>/<run-id>"` — the per-cycle
+files are written before the combined report, so the run id must exist first.
+A refused `mkdir` switches the root per the path rule's "When the write is
+refused"; the run goes on.
 
 The snapshot and its context bundle stay for the whole run and are removed only in
 the Combine step, after verification. Because every cycle reviews the same frozen
@@ -106,11 +111,11 @@ default timeout, and a killed run wastes the whole cycle.
 verbatim, no analysis, no commentary in the session beyond one status line
 ("cycle 2/3 done, N findings raw"):
 
-- `<scratchpad>/cross-review-<slug>-cycle-<i>-codex.md`
-- `<scratchpad>/cross-review-<slug>-cycle-<i>-claude.md`
+- `<dir>/<run-id>/cycle-<i>-codex.md`
+- `<dir>/<run-id>/cycle-<i>-claude.md`
 
 Under the Claude-only fallback (Codex quota or `--no-codex`) the second Claude pass writes
-`<scratchpad>/cross-review-<slug>-cycle-<i>-claude-<model>.md` instead of the
+`<dir>/<run-id>/cycle-<i>-claude-<model>.md` instead of the
 `-codex.md` file, so Combine never attributes a Claude result to Codex.
 
 Each file starts with a header line recording the cycle number and lens.
@@ -164,7 +169,9 @@ Same digest discipline: no per-cycle recaps, no verbatim output.
 
 Base command's step 7, with these deltas:
 
-- File: `<scratchpad>/cross-review-<slug>-combined.md`
+- File: `<dir>/<run-id>.md` — the `<run-id>` fixed in Setup, beside its per-cycle
+  folder; no new stamp, no collision check. Then the `latest.md` links per the
+  path rule.
 - Header comment additionally records `cycles=<N>`:
   `<!-- cross-review: pr=<pr> head=<sha> base=<base> cycles=<N> -->`, or in branch
   mode the base command's branch header with `cycles=<N>` appended.
@@ -176,8 +183,8 @@ Base command's step 7, with these deltas:
   attribution, no padding, and the closing-line rules — is inherited
   unchanged. Posting is decided next, in Post-or-hold.
 
-The per-cycle raw files are left in the scratchpad for audit; mention their
-common prefix once in the digest's snapshot line.
+The per-cycle raw files stay in `<dir>/<run-id>/` for audit; mention that folder's
+absolute path once in the digest's snapshot line.
 
 ## Post or hold
 
@@ -201,4 +208,5 @@ command's step 8, using the combined draft path.
 ## Posting a held draft later
 
 Identical to the base command's staleness-checked flow for held drafts, using
-the combined draft file.
+the combined draft file — when none is named,
+`<subject>/cross-review-n/latest.md`, `<subject>` as in the base command.
